@@ -1,0 +1,20 @@
+{
+  "name": "nodejs-blogging-platform-api",
+  "version": "1.0.0",
+  "description": "REST API for a personal blogging platform, with PostgreSQL",
+  "type": "module",
+  "main": "src/server.ts",
+  "scripts": {
+    "start": "node src/server.ts",
+    "typecheck": "tsc"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "license": "MIT",
+  "private": true,
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
