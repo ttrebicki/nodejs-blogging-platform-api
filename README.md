@@ -68,18 +68,78 @@ Response, with status 201:
 
 ## Setup
 
+**1. Install the packages:**
+
 ```bash
 pnpm install
 ```
 
+**2. Start PostgreSQL in Docker.** Replace `change_me_admin` with your own password:
+
+```bash
+docker run -d --name blog-postgres -e POSTGRES_PASSWORD=change_me_admin -e POSTGRES_DB=blog -p 127.0.0.1:5432:5432 -v blog-postgres-data:/var/lib/postgresql postgres:18
+```
+
+The data is kept in the `blog-postgres-data` volume, so it survives removing the container.
+
+**3. Create the user for the API.** The server doesn't connect as the admin, so it can only read and change posts. Open `psql`:
+
+```bash
+docker exec -it blog-postgres psql -U postgres -d blog
+```
+
+Create the `blog_app` user, set its password when asked, and leave:
+
+```
+CREATE ROLE blog_app LOGIN;
+\password blog_app
+\q
+```
+
+**4. Create `.env`** from the example, then replace both `change_me` passwords with the ones from steps 2 and 3:
+
+```bash
+cp .env.example .env
+```
+
+Use only letters and digits in the passwords, because characters like `@` or `/` have a special meaning in a connection string. `openssl rand -hex 24` generates a suitable one.
+
+**5. Create the tables:**
+
+```bash
+pnpm migrate
+```
+
 ## Usage
+
+Start the server:
 
 ```bash
 pnpm start
 ```
 
-To check the types:
+It runs on `http://localhost:3000`, unless you change `PORT` in `.env`. Ctrl+C stops it after the running requests finish.
+
+Create a post:
 
 ```bash
-pnpm typecheck
+curl -i -X POST http://localhost:3000/posts -H "Content-Type: application/json" -d '{"title":"My First Blog Post","content":"This is the content of my first blog post.","category":"Technology","tags":["Tech","Programming"]}'
 ```
+
+Search the posts:
+
+```bash
+curl -i "http://localhost:3000/posts?term=tech"
+```
+
+### Health check
+
+`GET /health` checks that the server can reach the database. It returns 200 with `{"status":"ok"}`, or 503 when the database is unavailable.
+
+### Other commands
+
+| Command | What it does |
+|---|---|
+| `pnpm migrate` | runs the SQL files from `migrations/` that haven't been applied yet |
+| `pnpm typecheck` | checks the types, without creating any files |
+| `pnpm format` | formats the code in `src/` and sorts the imports |
